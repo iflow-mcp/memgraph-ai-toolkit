@@ -1,5 +1,5 @@
 [project]
-name = "mcp-memgraph"
+name = "iflow-mcp_memgraph-ai-toolkit"
 version = "0.1.10"
 description = "MCP integration and utilities for Memgraph MCP server"
 readme = "README.md"
@@ -58,3 +58,6 @@ build-backend = "hatchling.build"
 
 [tool.hatch.metadata]
 allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mcp_memgraph"]

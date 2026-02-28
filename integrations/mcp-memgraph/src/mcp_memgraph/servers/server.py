@@ -68,7 +68,21 @@ logger.info(
 )
 logger.info("Read-only mode: %s", READ_ONLY_MODE)
 
-db = Memgraph(**memgraph_config.get_client_config())
+# 延迟初始化数据库连接
+_db_instance = None
+
+def get_db():
+    global _db_instance
+    if _db_instance is None:
+        logger.info(
+            "Connecting to Memgraph db '%s' at %s with user '%s'",
+            memgraph_config.database,
+            memgraph_config.url,
+            memgraph_config.username,
+        )
+        _db_instance = Memgraph(**memgraph_config.get_client_config())
+    return _db_instance
+
 
 
 @mcp.tool()
@@ -90,7 +104,7 @@ def run_query(query: str) -> List[Dict[str, Any]]:
         ]
 
     try:
-        result = CypherTool(db=db).call({"query": query})
+        result = CypherTool(db=get_db()).call({"query": query})
         return result
     except Exception as e:
         return [{"error": f"Error running query: {str(e)}"}]
@@ -101,7 +115,7 @@ def get_configuration() -> List[Dict[str, Any]]:
     """Get Memgraph configuration information"""
     logger.info("Fetching Memgraph configuration...")
     try:
-        config = ShowConfigTool(db=db).call({})
+        config = ShowConfigTool(db=get_db()).call({})
         return config
     except Exception as e:
         return [{"error": f"Error fetching configuration: {str(e)}"}]
@@ -112,7 +126,7 @@ def get_index() -> List[Dict[str, Any]]:
     """Get Memgraph index information"""
     logger.info("Fetching Memgraph index...")
     try:
-        index = ShowIndexInfoTool(db=db).call({})
+        index = ShowIndexInfoTool(db=get_db()).call({})
         return index
     except Exception as e:
         return [{"error": f"Error fetching index: {str(e)}"}]
@@ -123,7 +137,7 @@ def get_constraint() -> List[Dict[str, Any]]:
     """Get Memgraph constraint information"""
     logger.info("Fetching Memgraph constraint...")
     try:
-        constraint = ShowConstraintInfoTool(db=db).call({})
+        constraint = ShowConstraintInfoTool(db=get_db()).call({})
         return constraint
     except Exception as e:
         return [{"error": f"Error fetching constraint: {str(e)}"}]
@@ -134,7 +148,7 @@ def get_schema() -> List[Dict[str, Any]]:
     """Get Memgraph schema information"""
     logger.info("Fetching Memgraph schema...")
     try:
-        schema = ShowSchemaInfoTool(db=db).call({})
+        schema = ShowSchemaInfoTool(db=get_db()).call({})
         return schema
     except Exception as e:
         return [{"error": f"Error fetching schema: {str(e)}"}]
@@ -145,7 +159,7 @@ def get_storage() -> List[Dict[str, Any]]:
     """Get Memgraph storage information"""
     logger.info("Fetching Memgraph storage...")
     try:
-        storage = ShowStorageInfoTool(db=db).call({})
+        storage = ShowStorageInfoTool(db=get_db()).call({})
         return storage
     except Exception as e:
         return [{"error": f"Error fetching storage: {str(e)}"}]
@@ -156,7 +170,7 @@ def get_triggers() -> List[Dict[str, Any]]:
     """Get Memgraph triggers information"""
     logger.info("Fetching Memgraph triggers...")
     try:
-        triggers = ShowTriggersTool(db=db).call({})
+        triggers = ShowTriggersTool(db=get_db()).call({})
         return triggers
     except Exception as e:
         return [{"error": f"Error fetching triggers: {str(e)}"}]
@@ -172,7 +186,7 @@ def get_procedures() -> List[Dict[str, Any]]:
     algorithms and utility functions before executing them."""
     logger.info("Fetching Memgraph procedures...")
     try:
-        procedures = ShowProceduresTool(db=db).call({})
+        procedures = ShowProceduresTool(db=get_db()).call({})
         return procedures
     except Exception as e:
         return [{"error": f"Error fetching procedures: {str(e)}"}]
@@ -183,7 +197,7 @@ def get_betweenness_centrality() -> List[Dict[str, Any]]:
     """Get betweenness centrality information"""
     logger.info("Fetching betweenness centrality...")
     try:
-        betweenness = BetweennessCentralityTool(db=db).call({})
+        betweenness = BetweennessCentralityTool(db=get_db()).call({})
         return betweenness
     except Exception as e:
         return [{"error": f"Error fetching betweenness centrality: {str(e)}"}]
@@ -194,7 +208,7 @@ def get_page_rank() -> List[Dict[str, Any]]:
     """Get page rank information"""
     logger.info("Fetching page rank...")
     try:
-        page_rank = PageRankTool(db=db).call({})
+        page_rank = PageRankTool(db=get_db()).call({})
         return page_rank
     except Exception as e:
         return [{"error": f"Error fetching page rank: {str(e)}"}]
@@ -211,7 +225,7 @@ def get_node_neighborhood(
         max_distance,
     )
     try:
-        neighborhood = NodeNeighborhoodTool(db=db).call(
+        neighborhood = NodeNeighborhoodTool(db=get_db()).call(
             {"node_id": node_id, "max_distance": max_distance, "limit": limit}
         )
         return neighborhood
@@ -226,7 +240,7 @@ def search_node_vectors(
     """Perform vector similarity search on nodes in Memgraph"""
     logger.info("Performing vector search on index %s with limit %s", index_name, limit)
     try:
-        vector_search = NodeVectorSearchTool(db=db).call(
+        vector_search = NodeVectorSearchTool(db=get_db()).call(
             {
                 "index_name": index_name,
                 "query_vector": query_vector,
